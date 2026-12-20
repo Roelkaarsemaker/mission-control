@@ -209,10 +209,11 @@ function precise(l){
 function image(l){ return typeof l.image === 'string' ? l.image : (l.image?.image_url || l.rocket?.configuration?.image_url || ''); }
 const X_SPACEX = 'https://x.com/SpaceX';
 function stream(l){
-  /* Voorkeur: de officiële SpaceX-uitzending op X; anders de eerste link uit Launch Library 2; anders het X-account */
+  
   const v = (l.vid_urls || l.vidURLs || []).slice().sort((a, b) => (a.priority ?? 9) - (b.priority ?? 9));
-  const x = v.find(u => /(^https?:\/\/)?(www\.)?(x|twitter)\.com\/spacex/i.test(u.url || ''));
-  return (x || v[0])?.url || X_SPACEX;
+  /* Alleen X: een directe uitzendlink op x.com/twitter.com als Launch Library 2 die heeft, anders het SpaceX-account. Nooit YouTube. */
+  const x = v.find(u => /^https?:\/\/(www\.|mobile\.)?(x|twitter)\.com\//i.test(u.url || ''));
+  return x ? x.url.replace(/twitter\.com/i, 'x.com') : X_SPACEX;
 }
 function shortName(l){
   const n = (l.name || '').split('|').pop().trim();
