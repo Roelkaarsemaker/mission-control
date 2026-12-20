@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starship Mission Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Kleuren en typografie: Gebiedsmanagers Design System (Lexend, blue-900, cyan, yellow, green), donkere tv-variant */
+:root{
+  --bg:#0b1130; --navy:#1c2445; --navy2:#232c57; --line:rgba(255,255,255,.14);
+  --ink:#fff; --ink2:rgba(255,255,255,.72); --ink3:rgba(255,255,255,.5);
+  --cyan:#00afd3; --yellow:#f4af00; --green:#00a243; --red:#e5484d;
+  --u:min(1vw,1.778vh); /* 1 eenheid = 1% van een 16:9-scherm */
+}
+*{box-sizing:border-box;margin:0;min-width:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);overflow:hidden}
+body{font-family:Lexend,'Century Gothic',Arial,sans-serif;font-weight:300;font-size:calc(var(--u)*1.25);line-height:1.4}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#stage{position:relative;width:calc(var(--u)*100);height:calc(var(--u)*56.25);margin:auto;top:50%;transform:translateY(-50%);overflow:hidden;
+  background:radial-gradient(ellipse at 75% 20%,#2e3a6e 0,transparent 55%),linear-gradient(160deg,#1c2445,#0b1130 60%)}
+#bgimg{position:absolute;inset:0;background-size:cover;background-position:center right;opacity:0;transition:opacity 1.5s}
+#bgimg.on{opacity:.45}
+#stage::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,rgba(11,17,48,.97) 0,rgba(11,17,48,.85) 45%,rgba(11,17,48,.35) 100%),linear-gradient(0deg,rgba(11,17,48,.95) 0,transparent 35%)}
+#ui{position:absolute;inset:0;z-index:1;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);grid-template-rows:auto 1fr auto;
+  gap:calc(var(--u)*1.6) calc(var(--u)*3);padding:calc(var(--u)*2.6) calc(var(--u)*3.4)}
+
+header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}
+.brand{display:flex;align-items:center;gap:calc(var(--u)*1);font-weight:600;font-size:calc(var(--u)*1.3)}
+.brand i{width:calc(var(--u)*.9);height:calc(var(--u)*.9);border-radius:50%;background:var(--cyan);box-shadow:0 0 calc(var(--u)*1) var(--cyan)}
+#now{font-weight:400;font-size:calc(var(--u)*1.5);color:var(--ink2);font-variant-numeric:tabular-nums}
+
+#main{display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u)*1.2)}
+#chip{align-self:flex-start;display:inline-flex;align-items:center;gap:calc(var(--u)*.6);padding:calc(var(--u)*.45) calc(var(--u)*1.1);border-radius:999px;
+  font-weight:600;font-size:calc(var(--u)*1.1);background:var(--line)}
+#chip b{width:calc(var(--u)*.7);height:calc(var(--u)*.7);border-radius:50%;background:currentColor}
+#chip.go{color:#0b1130;background:var(--green)} #chip.warn{color:#0b1130;background:var(--yellow)}
+#chip.bad{background:var(--red)} #chip.live{background:var(--cyan);color:#0b1130}
+#name{font-weight:700;font-size:calc(var(--u)*3.6);line-height:1.05;letter-spacing:-.02em}
+#vehicle{color:var(--ink2);font-size:calc(var(--u)*1.35)}
+#count{display:flex;gap:calc(var(--u)*1.4);margin:calc(var(--u)*.8) 0;font-variant-numeric:tabular-nums}
+#count div{display:flex;flex-direction:column;align-items:center;min-width:calc(var(--u)*9)}
+#count div:first-child{min-width:0}
+#count span{font-weight:700;font-size:calc(var(--u)*7.2);line-height:1;letter-spacing:-.03em}
+#count small{color:var(--ink3);font-size:calc(var(--u)*1);margin-top:calc(var(--u)*.4)}
+#count .sign{color:var(--cyan)}
+#net{font-size:calc(var(--u)*2.1);font-weight:400}
+#net em{font-style:normal;color:var(--cyan)}
+#facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--u)*1) calc(var(--u)*2.4);margin-top:calc(var(--u)*.6)}
+#facts dt{color:var(--ink3);font-size:calc(var(--u)*.95)}
+#facts dd{font-size:calc(var(--u)*1.3);font-weight:400}
+
+aside{display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u)*1.4)}
+.panel{background:rgba(28,36,69,.72);border:1px solid var(--line);border-radius:calc(var(--u)*1.2);padding:calc(var(--u)*1.4) calc(var(--u)*1.6)}
+.panel h2{font-size:calc(var(--u)*1.05);font-weight:600;color:var(--ink2);margin-bottom:calc(var(--u)*.8)}
+#zones{display:grid;gap:calc(var(--u)*.55)}
+#zones div{display:flex;justify-content:space-between;gap:1em;font-variant-numeric:tabular-nums}
+#zones div:first-child{font-weight:600;color:var(--cyan)}
+#zones span:last-child{text-align:right}
+#desc{color:var(--ink2);font-size:calc(var(--u)*1.1);display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+#stream{display:flex;align-items:center;gap:calc(var(--u)*1);color:var(--ink);text-decoration:none;font-weight:600;font-size:calc(var(--u)*1.2);
+  border-radius:calc(var(--u)*.8);padding:calc(var(--u)*.8) calc(var(--u)*1.1);background:var(--navy2);border:2px solid transparent;outline:0}
+#stream:focus{border-color:var(--cyan)}
+#stream small{display:block;font-weight:300;color:var(--ink3);font-size:calc(var(--u)*.9);overflow-wrap:anywhere}
+#stream .play{flex:none;width:calc(var(--u)*2.6);height:calc(var(--u)*2.6);border-radius:50%;background:var(--cyan);display:grid;place-items:center;color:#0b1130}
+
+footer{grid-column:1/-1}
+footer h2{font-size:calc(var(--u)*1);font-weight:600;color:var(--ink2);margin-bottom:calc(var(--u)*.7);display:flex;justify-content:space-between}
+footer h2 span{font-weight:300;color:var(--ink3)}
+#hist{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:calc(var(--u)*.7)}
+#hist div{border-top:calc(var(--u)*.35) solid var(--ink3);padding-top:calc(var(--u)*.5);font-size:calc(var(--u)*.95)}
+#hist div b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hist div span{color:var(--ink3)}
+#hist .ok{border-color:var(--green)} #hist .ko{border-color:var(--red)} #hist .part{border-color:var(--yellow)} #hist .next{border-color:var(--cyan)}
+#note{position:absolute;z-index:2;right:calc(var(--u)*3.4);bottom:calc(var(--u)*.8);font-size:calc(var(--u)*.8);color:var(--ink3)}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="bgimg"></div>
+  <div id="ui">
+    <header>
+      <div class="brand"><i></i>Starship Mission Control</div>
+      <div id="now"></div>
+    </header>
+
+    <section id="main">
+      <div id="chip"><b></b><span>Gegevens laden…</span></div>
+      <h1 id="name">Volgende Starship-vlucht</h1>
+      <div id="vehicle"></div>
+      <div id="count">
+        <div><span class="sign" id="sign">T−</span><small>&nbsp;</small></div>
+        <div><span id="cd">--</span><small>dagen</small></div>
+        <div><span id="ch">--</span><small>uren</small></div>
+        <div><span id="cm">--</span><small>minuten</small></div>
+        <div><span id="cs">--</span><small>seconden</small></div>
+      </div>
+      <div id="net"></div>
+      <dl id="facts">
+        <div><dt>Lanceervenster (NL-tijd)</dt><dd id="win">–</dd></div>
+        <div><dt>Locatie</dt><dd id="loc">–</dd></div>
+        <div><dt>Missie</dt><dd id="mis">–</dd></div>
+        <div><dt>Baan</dt><dd id="orb">–</dd></div>
+      </dl>
+    </section>
+
+    <aside>
+      <div class="panel">
+        <h2>Lanceertijd in andere tijdzones</h2>
+        <div id="zones"></div>
+      </div>
+      <div class="panel">
+        <h2>Wat gebeurt er tijdens de vlucht</h2>
+        <p id="desc">–</p>
+      </div>
+      <a id="stream" href="https://www.spacex.com/launches/" tabindex="0">
+        <span class="play">▶</span><span>Livestream<small id="streamurl">spacex.com/launches</small></span>
+      </a>
+    </aside>
+
+    <footer>
+      <h2>Starship-testvluchten <span id="histinfo"></span></h2>
+      <div id="hist"></div>
+    </footer>
+  </div>
+  <div id="note"></div>
+</div>
+
+<script>
+{
+/* ===== Configuratie =====
+   Uitbreiden met Blue Origin, NASA enz.: voeg een track toe en open de pagina met ?track=<id> */
+const TRACKS = {
+  starship: {
+    label: 'Starship Mission Control',
+    search: 'Starship',
+    match: l => /starship|super heavy/i.test(rocketName(l)) && !/falcon/i.test(rocketName(l))
+  }
+  // newglenn: { label:'New Glenn', search:'New Glenn', match:l=>/new glenn/i.test(rocketName(l)) },
+  // sls:      { label:'NASA SLS / Artemis', search:'SLS', match:l=>/space launch system|sls/i.test(rocketName(l)) }
+};
+const TRACK_ID = new URLSearchParams(location.search).get('track') || 'starship';
+const TRACK = TRACKS[TRACK_ID] || TRACKS.starship;
+const API = ['https://ll.thespacedevs.com/2.3.0/launches/', 'https://ll.thespacedevs.com/2.2.0/launch/'];
+const TTL_UP = 10 * 60e3;    // komende lanceringen: elke 10 min (gratis limiet LL2 ≈ 15 verzoeken per uur)
+const TTL_PREV = 60 * 60e3;  // historie: elk uur
+const TZ = [
+  ['Nederland', 'Europe/Amsterdam'],
+  ['Starbase, Texas', 'America/Chicago'],
+  ['Florida', 'America/New_York'],
+  ['UTC', 'UTC']
+];
+const NL = 'Europe/Amsterdam';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function rocketName(l){ const c = l.rocket?.configuration || {}; return [c.name, c.full_name, c.family, l.name].join(' '); }
+function fmt(date, tz, opt){ return new Intl.DateTimeFormat('nl-NL', Object.assign({timeZone: tz}, opt)).format(date); }
+const dtLong = {weekday:'long', day:'numeric', month:'long', year:'numeric', hour:'2-digit', minute:'2-digit', timeZoneName:'short'};
+const dtShort = {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit', timeZoneName:'short'};
+const pad = n => String(n).padStart(2, '0');
+
+/* ===== Gegevens ophalen met cache (localStorage) ===== */
+function cacheGet(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }
+function cacheSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+
+async function getList(kind, ttl, limit, detailed){
+  const key = `smc:${TRACK_ID}:${kind}`;
+  const c = cacheGet(key);
+  if (c && Date.now() - c.t < ttl) return {data: c.d, t: c.t};
+  for (const base of API){
+    const url = `${base}${kind}/?search=${encodeURIComponent(TRACK.search)}&limit=${limit}${detailed ? '&mode=detailed' : ''}`;
+    try{
+      const r = await fetch(url);
+      if (!r.ok) continue;
+      const j = await r.json();
+      const d = (j.results || []).filter(TRACK.match);
+      cacheSet(key, {t: Date.now(), d});
+      return {data: d, t: Date.now()};
+    }catch(e){}
+  }
+  if (c) return {data: c.d, t: c.t, stale: true};
+  return null;
+}
+
+/* ===== Status naar Nederlands ===== */
+function status(l){
+  const a = (l.status?.abbrev || '').toLowerCase();
+  if (l.webcast_live) return ['Live', 'live'];
+  const m = {
+    go: ['Gepland – go for launch', 'go'], tbc: ['Gepland – nog te bevestigen', 'warn'], tbd: ['Datum nog onzeker', 'warn'],
+    hold: ['Uitgesteld (hold)', 'warn'], 'in flight': ['Gelanceerd – in vlucht', 'live'], success: ['Gelanceerd – geslaagd', 'go'],
+    failure: ['Mislukt', 'bad'], 'partial failure': ['Deels geslaagd', 'warn'], canceled: ['Geannuleerd', 'bad'], cancelled: ['Geannuleerd', 'bad']
+  };
+  return m[a] || [l.status?.name || 'Onbekend', ''];
+}
+function precise(l){
+  const p = (l.net_precision?.name || l.net_precision?.abbrev || '').toLowerCase();
+  return !p || /second|minute|sec|min/.test(p);
+}
+function image(l){ return typeof l.image === 'string' ? l.image : (l.image?.image_url || l.rocket?.configuration?.image_url || ''); }
+function stream(l){
+  const v = (l.vid_urls || l.vidURLs || []).slice().sort((a, b) => (a.priority ?? 9) - (b.priority ?? 9))[0];
+  return v?.url || '';
+}
+
+/* ===== Weergave ===== */
+let upcoming = [], idx = 0, current = null;
+
+function showLaunch(l){
+  current = l;
+  const net = new Date(l.net);
+  const [stTxt, stCls] = status(l);
+  $('chip').className = stCls;
+  $('chip').querySelector('span').textContent = stTxt;
+  $('name').textContent = l.mission?.name || l.name;
+  $('vehicle').textContent = [l.rocket?.configuration?.full_name || l.rocket?.configuration?.name, l.launch_service_provider?.name].filter(Boolean).join(' · ')
+    + (upcoming.length > 1 ? `   ·   ${idx + 1} van ${upcoming.length} gepland (◀ ▶)` : '');
+  $('net').innerHTML = precise(l)
+    ? `<em>${esc(fmt(net, NL, dtLong))}</em>`
+    : `Verwacht: <em>${esc(fmt(net, NL, {month:'long', year:'numeric'}))}</em> – exacte tijd nog niet bekend`;
+  const ws = l.window_start && new Date(l.window_start), we = l.window_end && new Date(l.window_end);
+  $('win').textContent = ws && we ? (+ws === +we ? `Instant: ${fmt(ws, NL, {hour:'2-digit', minute:'2-digit'})}`
+    : `${fmt(ws, NL, {hour:'2-digit', minute:'2-digit'})} – ${fmt(we, NL, {hour:'2-digit', minute:'2-digit', timeZoneName:'short'})}`) : '–';
+  const loc = l.pad?.location?.name || '';
+  $('loc').textContent = [l.pad?.name, loc].filter(Boolean).join(', ') || '–';
+  $('mis').textContent = [l.mission?.type, l.mission?.name].filter(Boolean).join(' – ') || '–';
+  $('orb').textContent = l.mission?.orbit?.name || '–';
+  $('desc').textContent = l.mission?.description || 'Nog geen missiebeschrijving beschikbaar.';
+  $('zones').innerHTML = TZ.map(([n, tz]) => `<div><span>${esc(n)}</span><span>${esc(fmt(net, tz, dtShort))}</span></div>`).join('');
+  const s = stream(l);
+  $('stream').href = s || 'https://www.spacex.com/launches/';
+  $('streamurl').textContent = (s || 'https://www.spacex.com/launches/').replace(/^https?:\/\/(www\.)?/, '');
+  const img = image(l);
+  if (img){ const b = $('bgimg'); const pre = new Image(); pre.onload = () => { b.style.backgroundImage = `url("${img.replace(/"/g, '%22')}")`; b.classList.add('on'); }; pre.src = img; }
+  tick();
+}
+
+function showHistory(prev, next){
+  const cls = l => { const a = (l.status?.abbrev || '').toLowerCase(); return a === 'success' ? 'ok' : a === 'failure' ? 'ko' : a.includes('partial') ? 'part' : ''; };
+  const items = prev.slice(0, 9).reverse().map(l => ({l, c: cls(l)}));
+  if (next) items.push({l: next, c: 'next'});
+  $('hist').innerHTML = items.map(({l, c}) =>
+    `<div class="${c}"><b>${esc(l.mission?.name || l.name.split('|').pop().trim())}</b><span>${esc(fmt(new Date(l.net), NL, {day:'numeric', month:'short', year:'numeric'}))}</span></div>`).join('');
+  $('histinfo').textContent = 'groen = geslaagd · geel = deels · rood = mislukt · blauw = volgende';
+}
+
+function tick(){
+  const now = new Date();
+  $('now').textContent = fmt(now, NL, {weekday:'long', day:'numeric', month:'long', hour:'2-digit', minute:'2-digit', second:'2-digit'});
+  if (!current) return;
+  let d = (new Date(current.net) - now) / 1000;
+  $('sign').textContent = d >= 0 ? 'T−' : 'T+';
+  d = Math.abs(Math.floor(d));
+  $('cd').textContent = Math.floor(d / 86400);
+  $('ch').textContent = pad(Math.floor(d % 86400 / 3600));
+  $('cm').textContent = pad(Math.floor(d % 3600 / 60));
+  $('cs').textContent = pad(d % 60);
+}
+
+/* Voorbeeldgegevens als er (nog) geen verbinding is */
+function demo(){
+  const t = Date.now() + 3 * 86400e3 + 5 * 3600e3;
+  return [{name:'Starship | Voorbeeldvlucht', net:new Date(t).toISOString(), window_start:new Date(t).toISOString(), window_end:new Date(t + 7200e3).toISOString(),
+    status:{abbrev:'TBC'}, rocket:{configuration:{full_name:'Starship / Super Heavy'}}, launch_service_provider:{name:'SpaceX'},
+    pad:{name:'Orbital Launch Pad', location:{name:'Starbase, TX, USA'}}, mission:{name:'Voorbeeldvlucht', type:'Testvlucht', orbit:{name:'Suborbitaal'},
+    description:'Voorbeeldgegevens: de live gegevens van Launch Library 2 konden niet worden opgehaald.'}}];
+}
+
+async function load(){
+  const up = await getList('upcoming', TTL_UP, 10, true);
+  const prev = await getList('previous', TTL_PREV, 25, false);
+  if (up && up.data.length){
+    upcoming = up.data.sort((a, b) => new Date(a.net) - new Date(b.net));
+    idx = Math.min(idx, upcoming.length - 1);
+    $('note').textContent = `Bron: Launch Library 2 (The Space Devs) · bijgewerkt ${fmt(new Date(up.t), NL, {hour:'2-digit', minute:'2-digit'})}${up.stale ? ' · offline, laatst bekende gegevens' : ''}`;
+  } else if (!upcoming.length){
+    upcoming = demo(); idx = 0;
+    $('note').textContent = up ? 'Geen geplande Starship-vlucht gevonden · voorbeeldweergave' : 'Geen verbinding met Launch Library 2 · voorbeeldgegevens';
+  }
+  showLaunch(upcoming[idx]);
+  showHistory(prev?.data || [], upcoming[0]?.mission?.description?.startsWith('Voorbeeld') ? null : upcoming[0]);
+}
+
+/* Afstandsbediening: ◀ ▶ door geplande vluchten, OK = livestream, R/0 = verversen */
+addEventListener('keydown', e => {
+  if (!upcoming.length) return;
+  if (e.key === 'ArrowRight'){ idx = (idx + 1) % upcoming.length; showLaunch(upcoming[idx]); }
+  if (e.key === 'ArrowLeft'){ idx = (idx - 1 + upcoming.length) % upcoming.length; showLaunch(upcoming[idx]); }
+  if (e.key === 'r' || e.key === '0'){ try{ localStorage.removeItem(`smc:${TRACK_ID}:upcoming`); }catch(_){} load(); }
+});
+
+/* Scherm aan houden waar de browser dat ondersteunt */
+async function wake(){ try{ await navigator.wakeLock?.request('screen'); }catch(e){} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
+
+$('stream').focus();
+setInterval(tick, 1000);
+setInterval(load, 5 * 60e3); /* cache bepaalt of er echt opgehaald wordt */
+tick(); load(); wake();
+}
+</script>
+</body>
+</html>
