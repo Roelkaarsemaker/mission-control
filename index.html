@@ -41,12 +41,13 @@ header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:c
 #chip.bad{background:var(--red)} #chip.live{background:var(--cyan);color:#0b1130}
 #name{font-weight:700;font-size:calc(var(--u)*3.6);line-height:1.05;letter-spacing:-.02em}
 #vehicle{color:var(--ink2);font-size:calc(var(--u)*1.35)}
-#count{display:flex;gap:calc(var(--u)*1.4);margin:calc(var(--u)*.8) 0;font-variant-numeric:tabular-nums}
-#count div{display:flex;flex-direction:column;align-items:center;min-width:calc(var(--u)*9)}
-#count div:first-child{min-width:0}
-#count span{font-weight:700;font-size:calc(var(--u)*7.2);line-height:1;letter-spacing:-.03em}
+#count{display:flex;align-items:flex-start;gap:calc(var(--u)*.6);margin:calc(var(--u)*.8) 0;font-variant-numeric:tabular-nums;font-size:calc(var(--u)*6.6)}
+#count div{display:flex;flex-direction:column;align-items:center}
+#count span{display:block;font-weight:700;font-size:1em;line-height:1;text-align:center;min-width:1.35em}
+#count #cd{min-width:.75em}
 #count small{color:var(--ink3);font-size:calc(var(--u)*1);margin-top:calc(var(--u)*.4)}
-#count .sign{color:var(--cyan)}
+#count .sign{color:var(--cyan);min-width:0;margin-right:calc(var(--u)*.6)}
+#count i{font-style:normal;font-weight:300;line-height:.95;color:var(--ink3)}
 #net{font-size:calc(var(--u)*2.1);font-weight:400}
 #net em{font-style:normal;color:var(--cyan)}
 #facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--u)*1) calc(var(--u)*2.4);margin-top:calc(var(--u)*.6)}
@@ -71,11 +72,13 @@ footer{grid-column:1/-1}
 footer h2{font-size:calc(var(--u)*1);font-weight:600;color:var(--ink2);margin-bottom:calc(var(--u)*.7);display:flex;justify-content:space-between}
 footer h2 span{font-weight:300;color:var(--ink3)}
 #hist{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:calc(var(--u)*.7)}
-#hist div{border-top:calc(var(--u)*.35) solid var(--ink3);padding-top:calc(var(--u)*.5);font-size:calc(var(--u)*.95)}
-#hist div b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#hist div span{color:var(--ink3)}
+#hist div{border-top:calc(var(--u)*.35) solid var(--ink3);padding-top:calc(var(--u)*.5);font-size:calc(var(--u)*.85)}
+#hist div b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;line-height:1.25;min-height:2.5em}
+#hist div span{display:block;color:var(--ink3);white-space:nowrap}
+#hist div small{display:block;color:var(--ink3);font-size:.85em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#legend{display:flex;justify-content:space-between;gap:2em;margin-top:calc(var(--u)*.8);font-size:calc(var(--u)*.8);color:var(--ink3)}
+#stream.soon{border-color:var(--yellow)} #stream.live{border-color:var(--cyan);background:rgba(0,175,211,.18)}
 #hist .ok{border-color:var(--green)} #hist .ko{border-color:var(--red)} #hist .part{border-color:var(--yellow)} #hist .next{border-color:var(--cyan)}
-#note{position:absolute;z-index:2;right:calc(var(--u)*3.4);bottom:calc(var(--u)*.8);font-size:calc(var(--u)*.8);color:var(--ink3)}
 </style>
 </head>
 <body>
@@ -93,9 +96,9 @@ footer h2 span{font-weight:300;color:var(--ink3)}
       <div id="vehicle"></div>
       <div id="count">
         <div><span class="sign" id="sign">T−</span><small>&nbsp;</small></div>
-        <div><span id="cd">--</span><small>dagen</small></div>
-        <div><span id="ch">--</span><small>uren</small></div>
-        <div><span id="cm">--</span><small>minuten</small></div>
+        <div><span id="cd">--</span><small>dagen</small></div><i>:</i>
+        <div><span id="ch">--</span><small>uren</small></div><i>:</i>
+        <div><span id="cm">--</span><small>minuten</small></div><i>:</i>
         <div><span id="cs">--</span><small>seconden</small></div>
       </div>
       <div id="net"></div>
@@ -117,16 +120,16 @@ footer h2 span{font-weight:300;color:var(--ink3)}
         <p id="desc">–</p>
       </div>
       <a id="stream" href="https://www.spacex.com/launches/" tabindex="0">
-        <span class="play">▶</span><span>Livestream<small id="streamurl">spacex.com/launches</small></span>
+        <span class="play">▶</span><span><span id="streamtitle">Livestream op X (@SpaceX)</span><small id="streamurl">x.com/SpaceX</small></span>
       </a>
     </aside>
 
     <footer>
-      <h2>Starship-testvluchten <span id="histinfo"></span></h2>
+      <h2>Starship-vluchten</h2>
       <div id="hist"></div>
+      <div id="legend"><span id="histinfo"></span><span id="note"></span></div>
     </footer>
   </div>
-  <div id="note"></div>
 </div>
 
 <script>
@@ -154,6 +157,8 @@ const TZ = [
   ['UTC', 'UTC']
 ];
 const NL = 'Europe/Amsterdam';
+const HIST_FROM = '2025-01-01'; /* historie vanaf Flight 7 (16 januari 2025) */
+const HIST_MAX = 15;            /* maximaal aantal vorige vluchten onderin */
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -202,9 +207,17 @@ function precise(l){
   return !p || /second|minute|sec|min/.test(p);
 }
 function image(l){ return typeof l.image === 'string' ? l.image : (l.image?.image_url || l.rocket?.configuration?.image_url || ''); }
+const X_SPACEX = 'https://x.com/SpaceX';
 function stream(l){
-  const v = (l.vid_urls || l.vidURLs || []).slice().sort((a, b) => (a.priority ?? 9) - (b.priority ?? 9))[0];
-  return v?.url || '';
+  /* Voorkeur: de officiële SpaceX-uitzending op X; anders de eerste link uit Launch Library 2; anders het X-account */
+  const v = (l.vid_urls || l.vidURLs || []).slice().sort((a, b) => (a.priority ?? 9) - (b.priority ?? 9));
+  const x = v.find(u => /(^https?:\/\/)?(www\.)?(x|twitter)\.com\/spacex/i.test(u.url || ''));
+  return (x || v[0])?.url || X_SPACEX;
+}
+function shortName(l){
+  const n = (l.name || '').split('|').pop().trim();
+  const s = l.mission?.name && l.mission.name.length < n.length ? l.mission.name : n;
+  return s.replace(/starlink group\s*/i, 'Starlink ').replace(/\s*\((v\d)\)/i, ' $1'); /* "Starlink Group 3-12 (V3)" → "Starlink 3-12 V3" */
 }
 
 /* ===== Weergave ===== */
@@ -232,8 +245,8 @@ function showLaunch(l){
   $('desc').textContent = l.mission?.description || 'Nog geen missiebeschrijving beschikbaar.';
   $('zones').innerHTML = TZ.map(([n, tz]) => `<div><span>${esc(n)}</span><span>${esc(fmt(net, tz, dtShort))}</span></div>`).join('');
   const s = stream(l);
-  $('stream').href = s || 'https://www.spacex.com/launches/';
-  $('streamurl').textContent = (s || 'https://www.spacex.com/launches/').replace(/^https?:\/\/(www\.)?/, '');
+  $('stream').href = s;
+  $('streamurl').textContent = 'Start meestal 30–60 min voor de lancering · ' + s.replace(/^https?:\/\/(www\.)?/, '');
   const img = image(l);
   if (img){ const b = $('bgimg'); const pre = new Image(); pre.onload = () => { b.style.backgroundImage = `url("${img.replace(/"/g, '%22')}")`; b.classList.add('on'); }; pre.src = img; }
   tick();
@@ -241,10 +254,10 @@ function showLaunch(l){
 
 function showHistory(prev, next){
   const cls = l => { const a = (l.status?.abbrev || '').toLowerCase(); return a === 'success' ? 'ok' : a === 'failure' ? 'ko' : a.includes('partial') ? 'part' : ''; };
-  const items = prev.slice(0, 9).reverse().map(l => ({l, c: cls(l)}));
+  const items = prev.filter(l => l.net >= HIST_FROM).slice(0, HIST_MAX).reverse().map(l => ({l, c: cls(l)}));
   if (next) items.push({l: next, c: 'next'});
   $('hist').innerHTML = items.map(({l, c}) =>
-    `<div class="${c}"><b>${esc(l.mission?.name || l.name.split('|').pop().trim())}</b><span>${esc(fmt(new Date(l.net), NL, {day:'numeric', month:'short', year:'numeric'}))}</span></div>`).join('');
+    `<div class="${c}"><b>${esc(shortName(l))}</b><span>${esc(fmt(new Date(l.net), NL, {day:'numeric', month:'short', year:'2-digit'}))}</span></div>`).join('');
   $('histinfo').textContent = 'groen = geslaagd · geel = deels · rood = mislukt · blauw = volgende';
 }
 
@@ -253,6 +266,11 @@ function tick(){
   $('now').textContent = fmt(now, NL, {weekday:'long', day:'numeric', month:'long', hour:'2-digit', minute:'2-digit', second:'2-digit'});
   if (!current) return;
   let d = (new Date(current.net) - now) / 1000;
+  /* Livestream-status: SpaceX start de uitzending meestal 30 à 60 minuten voor de lancering */
+  const st = $('stream'), sTitle = $('streamtitle');
+  if (current.webcast_live){ st.className = 'live'; sTitle.textContent = 'Nu live op X – druk op OK'; }
+  else if (d <= 3600 && d > -3 * 3600){ st.className = 'soon'; sTitle.textContent = 'Livestream begint binnenkort op X'; }
+  else { st.className = ''; sTitle.textContent = 'Livestream op X (@SpaceX)'; }
   $('sign').textContent = d >= 0 ? 'T−' : 'T+';
   d = Math.abs(Math.floor(d));
   $('cd').textContent = Math.floor(d / 86400);
